@@ -1,0 +1,212 @@
+/* General Body and Container Styling */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    overflow: hidden; /* Hide scrollbars, especially for animations */
+    background-color: #2C3E50; /* Fallback background */
+}
+
+.weather-container {
+    position: relative;
+    width: 100%;
+    height: 100vh; /* Full viewport height */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+/* Main Weather Display Card */
+.weather-display-card {
+    position: relative;
+    z-index: 2; /* Above the animation background */
+    background-color: rgba(255, 255, 255, 0.15); /* Semi-transparent background */
+    border-radius: 25px;
+    padding: 30px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px); /* Frosted glass effect */
+    -webkit-backdrop-filter: blur(10px); /* For Safari */
+    width: 90%; /* Responsive width */
+    max-width: 400px; /* Max width for larger screens */
+    box-sizing: border-box;
+}
+
+.temp-style {
+    font-size: 6em; /* Large temperature display */
+    font-weight: bold;
+    margin-bottom: 5px;
+    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.condition-style {
+    font-size: 1.8em;
+    margin-bottom: 25px;
+    text-transform: capitalize;
+    letter-spacing: 1px;
+}
+
+/* Detailed Info Grid */
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); /* Responsive grid columns */
+    gap: 15px; /* Space between blocks */
+    margin-top: 30px;
+}
+
+.detail-block {
+    background-color: rgba(255, 255, 255, 0.1); /* Lighter semi-transparent background for blocks */
+    border-radius: 15px;
+    padding: 15px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 70px; /* Ensure consistent height */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.detail-label {
+    font-size: 0.9em;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 5px;
+}
+
+.detail-value {
+    font-size: 1.2em;
+    font-weight: bold;
+    color: white;
+}
+
+/* Animation Background Layer */
+#animation-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1; /* Below the content card */
+    background-size: cover;
+    background-position: center;
+    transition: background-image 1s ease-in-out; /* Smooth transition between backgrounds */
+}
+
+/* Default Background (Fallback) */
+.default-bg {
+    background: linear-gradient(135deg, #2C3E50 0%, #34495E 100%);
+}
+
+/* Clear Sky Animation (Sun) */
+.clear-sky {
+    background: linear-gradient(135deg, #87CEEB 0%, #B0E0E6 100%); /* Light blue sky */
+    position: relative;
+    overflow: hidden; /* Hide sun overflow */
+}
+
+.clear-sky::before {
+    content: '';
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 150px;
+    background: radial-gradient(circle at center, #FFD700 0%, #FFA500 70%, transparent 100%); /* Sun gradient */
+    border-radius: 50%;
+    animation: sun-glow 4s infinite alternate;
+    box-shadow: 0 0 40px 20px rgba(255, 215, 0, 0.5);
+}
+
+@keyframes sun-glow {
+    0% { transform: translateX(-50%) scale(1); opacity: 1; }
+    100% { transform: translateX(-50%) scale(1.1); opacity: 0.8; }
+}
+
+/* Clouds Animation */
+.clouds {
+    background: linear-gradient(135deg, #BDC3C7 0%, #95A5A6 100%); /* Grayish sky */
+    position: relative;
+    overflow: hidden;
+}
+
+.clouds::before, .clouds::after {
+    content: '';
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    opacity: 0.8;
+    animation: cloud-move 30s infinite linear;
+}
+
+.clouds::before {
+    width: 200px;
+    height: 200px;
+    top: 20%;
+    left: -50px;
+    animation-duration: 40s;
+    animation-delay: -5s;
+}
+
+.clouds::after {
+    width: 250px;
+    height: 250px;
+    top: 50%;
+    left: -100px;
+    animation-duration: 35s;
+    animation-delay: -15s;
+}
+
+@keyframes cloud-move {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(calc(100vw + 300px)); } /* Move across the screen */
+}
+
+/* Rain Animation */
+.rain {
+    background: linear-gradient(135deg, #5D6D7E 0%, #4A586A 100%); /* Darker blue-gray for rain */
+    position: relative;
+    overflow: hidden;
+}
+
+.rain::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><line x1="0" y1="0" x2="100" y2="100" stroke="rgba(173, 216, 230, 0.5)" stroke-width="2"/></svg>'); /* Simple rain line */
+    background-size: 50px 50px; /* Size of each rain drop pattern */
+    animation: rain-fall 0.8s infinite linear;
+}
+
+@keyframes rain-fall {
+    0% { background-position: 0 0; }
+    100% { background-position: 100px 100px; } /* Move rain down and right */
+}
+
+/* Snow Animation */
+.snow {
+    background: linear-gradient(135deg, #B0C4DE 0%, #A9B8C9 100%); /* Light blue-gray for snow */
+    position: relative;
+    overflow: hidden;
+}
+
+.snow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="2" fill="white"/></svg>'); /* Simple snowflake dot */
+    background-size: 20px 20px;
+    animation: snow-fall 10s infinite linear;
+}
+
+@keyframes snow-fall {
+    0% { background-position: 0 0; }
+    100% { background-position: 100px 500px; } /* Move snow down */
+}

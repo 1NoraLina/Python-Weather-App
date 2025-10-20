@@ -1,0 +1,224 @@
+import sys
+import requests
+import time
+import os # Needed to construct file paths
+import json # Needed for json.dumps to send data to JavaScript
+
+# Import QWebEngineView and QWebChannel
+from PyQt5.QtWidgets import (QApplication, QWidget, QLineEdit, QPushButton, QVBoxLayout)
+from PyQt5.QtWebEngineWidgets import QWebEngineView
+from PyQt5.QtWebChannel import QWebChannel
+from PyQt5.QtCore import Qt, QObject, pyqtSignal, QUrl # QObject for custom Python object
+
+# --- Python Object to Communicate with JavaScript ---
+class WeatherCommunicator(QObject):
+    # Define a signal that JavaScript can connect to
+    weatherDataUpdated = pyqtSignal(dict) # Changed to dict to send structured data
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+# --- Main Weather Application Class ---
+class WeatherApp(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Animated Weather App")
+        self.setGeometry(100, 100, 450, 700) # Slightly wider, taller for better aesthetics
+
+        # IMPORTANT: Replace "YOUR_OPENWEATHERMAP_API_KEY" with your actual key
+        # Using the key you previously provided in Tkinter example:
+        self.api_key = "7ce6f4e84be0e7c2f60f218f1ca00a3f" # [cite: image_6613e1.jpg]
+
+        # Initialize the communicator object
+        self.weather_communicator = WeatherCommunicator()
+
+        self.init_ui()
+
+    def init_ui(self):
+        main_layout = QVBoxLayout()
+        main_layout.setContentsMargins(30, 30, 30, 30)
+        main_layout.setSpacing(25)
+
+        # 1. City Input Field
+        self.city_input = QLineEdit(self)
+        self.city_input.setObjectName('city_input')
+        self.city_input.setPlaceholderText("Enter City Name")
+        self.city_input.setAlignment(Qt.AlignCenter)
+        self.city_input.returnPressed.connect(self.getWeather)
+        main_layout.addWidget(self.city_input)
+
+        # 2. Get Weather Button (optional, as Enter key works)
+        self.get_weather_button = QPushButton("Get Weather")
+        self.get_weather_button.setObjectName('get_weather_button')
+        self.get_weather_button.clicked.connect(self.getWeather)
+        main_layout.addWidget(self.get_weather_button)
+
+        # --- QWebEngineView to display animated web content ---
+        self.web_view = QWebEngineView(self)
+        self.web_view.setObjectName('weather_web_view')
+        # Set a fixed size for the web view to control its appearance
+        self.web_view.setFixedSize(380, 450) # Example fixed size (width, height)
+        main_layout.addWidget(self.web_view)
+
+        # Set up the QWebChannel to expose Python objects to JavaScript
+        channel = QWebChannel(self.web_view.page())
+        channel.registerObject("weatherCommunicator", self.weather_communicator)
+        self.web_view.page().setWebChannel(channel)
+
+        # Load the local HTML file
+        # Construct the path to index.html relative to the script's location
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        html_path = os.path.join(script_dir, 'web_assets', 'index.html')
+        self.web_view.setUrl(QUrl.fromLocalFile(html_path))
+
+        self.setLayout(main_layout)
+
+        # --- QSS Styling for PyQt5 native widgets (QLineEdit, QPushButton) ---
+        self.setStyleSheet("""
+            QWidget {
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                                            stop:0 #87CEEB, stop:1 #B0E0E6);
+                font-family: 'Segoe UI', sans-serif;
+                color: #333333;
+            }
+
+            QLineEdit#city_input {
+                background-color: white;
+                border: 2px solid #DDDDDD;
+                border-radius: 25px;
+                padding: 15px 30px;
+                font-size: 34px;
+                font-weight: bold;
+                color: #333333;
+                selection-background-color: #AEC6CF;
+                box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            }
+            QLineEdit#city_input:focus {
+                border: 2px solid #6A86B8;
+                outline: none;
+                box-shadow: 0px 6px 12px rgba(0, 0, 0, 0.15);
+            }
+
+            QPushButton#get_weather_button {
+                padding: 15px;
+                font-size: 24px;
+                font-weight: bold;
+                color: white;
+                background-color: #6A86B8;
+                border: none;
+                border-radius: 20px;
+                margin-top: 15px;
+                box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            }
+            QPushButton#get_weather_button:hover {
+                background-color: #5570A5;
+            }
+
+            QWebEngineView#weather_web_view {
+                 border: none;
+                 border-radius: 30px; /* Match the card radius */
+                 overflow: hidden; /* Hide content outside border-radius */
+                 box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.2); /* Apply shadow to the web view */
+            }
+        """)
+
+    def getWeather(self):
+        city = self.city_input.text().strip()
+        if not city:
+            # Send error data to JavaScript
+            self.weather_communicator.weatherDataUpdated.emit({
+                'temperature': "Enter city!",
+                'condition': "Please type a city name.",
+                'detailedDescription': "",
+                'error': True
+            })
+            return
+
+        # Show fetching status in web view
+        self.weather_communicator.weatherDataUpdated.emit({
+            'temperature': "Fetching...",
+            'condition': "Getting data...",
+            'detailedDescription': "",
+            'error': False
+        })
+
+        api_url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={self.api_key}"
+
+        try:
+            response = requests.get(api_url)
+            response.raise_for_status()
+            json_data = response.json()
+
+            condition = json_data['weather'][0]["main"]
+            temperature_kelvin = json_data['main']['temp']
+            temperature_celsius = int(temperature_kelvin - 273.15)
+            min_temperature = int(json_data['main']['temp_min'] - 273.15)
+            max_temperature = int(json_data['main']['temp_max'] - 273.15)
+            pressure = json_data['main']['pressure']
+            humidity = json_data['main']['humidity']
+            wind_speed = json_data['wind']['speed']
+            sunrise_timestamp = json_data['sys']['sunrise']
+            sunset_timestamp = json_data['sys']['sunset']
+
+            sunrise = time.strftime("%I:%M:%S %p", time.gmtime(sunrise_timestamp))
+            sunset = time.strftime("%I:%M:%S %p", time.gmtime(sunset_timestamp))
+
+            detailed_description = (
+                f"Max Temp: {max_temperature}°C\n"
+                f"Min Temp: {min_temperature}°C\n"
+                f"Pressure: {pressure} hPa\n"
+                f"Humidity: {humidity}%\n"
+                f"Wind Speed: {wind_speed} m/s\n"
+                f"Sunrise: {sunrise}\n"
+                f"Sunset: {sunset}"
+            )
+
+            # Emit data to JavaScript
+            self.weather_communicator.weatherDataUpdated.emit({
+                'temperature': f"{temperature_celsius}°C",
+                'condition': condition, # Send condition string for CSS class
+                'detailedDescription': detailed_description,
+                'error': False
+            })
+
+        except requests.exceptions.HTTPError as http_err:
+            error_msg = ""
+            if http_err.response.status_code == 404:
+                error_msg = "City Not Found! Please check spelling."
+            elif http_err.response.status_code == 401:
+                error_msg = "API Key Error! Invalid or Not Active."
+            else:
+                error_msg = f"HTTP Error: {http_err}"
+            self.weather_communicator.weatherDataUpdated.emit({
+                'temperature': "Error!",
+                'condition': error_msg,
+                'detailedDescription': "",
+                'error': True
+            })
+        except requests.exceptions.ConnectionError as conn_err:
+            self.weather_communicator.weatherDataUpdated.emit({
+                'temperature': "No Connection!",
+                'condition': "Check your internet connection.",
+                'detailedDescription': "",
+                'error': True
+            })
+        except KeyError as ke:
+            self.weather_communicator.weatherDataUpdated.emit({
+                'temperature': "Data Error!",
+                'condition': f"Missing data: {ke}",
+                'detailedDescription': "",
+                'error': True
+            })
+        except Exception as e:
+            self.weather_communicator.weatherDataUpdated.emit({
+                'temperature': "An Error Occurred!",
+                'condition': f"Error: {e}",
+                'detailedDescription': "",
+                'error': True
+            })
+
+if __name__ == '__main__':
+    app = QApplication(sys.argv)
+    weather_app = WeatherApp()
+    weather_app.show()
+    sys.exit(app.exec_())
